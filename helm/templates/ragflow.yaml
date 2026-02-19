@@ -34,6 +34,33 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       {{- end }}
+      {{- with .Values.global.scheduling.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.global.scheduling.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+      - name: fix-openssl-config
+        image: {{ include "ragflow.imageRepo" (dict "root" . "repo" .Values.ragflow.image.repository) }}:{{ .Values.ragflow.image.tag }}
+        command:
+        - sh
+        - -c
+        - |
+          cat > /ssl-fix/openssl.cnf << 'OPENSSLEOF'
+          openssl_conf = openssl_init
+          [openssl_init]
+          providers = provider_sect
+          [provider_sect]
+          default = default_sect
+          [default_sect]
+          activate = 1
+          OPENSSLEOF
+        volumeMounts:
+        - name: ssl-fix-volume
+          mountPath: /ssl-fix
       containers:
       - name: ragflow
         image: {{ include "ragflow.imageRepo" (dict "root" . "repo" .Values.ragflow.image.repository) }}:{{ .Values.ragflow.image.tag }}
@@ -65,9 +92,16 @@ spec:
             subPath: llm_factories.json
             name: service-conf-volume
           {{- end }}
+          - mountPath: /ssl-fix
+            name: ssl-fix-volume
         envFrom:
           - secretRef:
               name: {{ include "ragflow.fullname" . }}-env-config
+        env:
+        - name: OPENSSL_CONF
+          value: /ssl-fix/openssl.cnf
+        - name: OPENSSL_FORCE_FIPS_MODE
+          value: "0"
         {{- with .Values.ragflow.deployment.resources }}
         resources:
           {{- . | toYaml | nindent 10 }}
@@ -79,6 +113,8 @@ spec:
         - name: service-conf-volume
           configMap:
             name: ragflow-service-config
+        - name: ssl-fix-volume
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
