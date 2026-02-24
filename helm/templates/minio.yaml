@@ -43,6 +43,8 @@ spec:
       labels:
         {{- include "ragflow.labels" . | nindent 8 }}
         app.kubernetes.io/component: minio
+      annotations:
+        karpenter.sh/do-not-disrupt: "true"
     spec:
       {{- if or .Values.global.imagePullSecrets .Values.minio.image.pullSecrets }}
       imagePullSecrets:
@@ -112,4 +114,18 @@ spec:
       port: 9001
       targetPort: console
   type: {{ .Values.minio.service.type }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "ragflow.fullname" . }}-minio-pdb
+  labels:
+    {{- include "ragflow.labels" . | nindent 4 }}
+    app.kubernetes.io/component: minio
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "ragflow.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: minio
 {{- end }}

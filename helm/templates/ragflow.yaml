@@ -22,6 +22,7 @@ spec:
         {{- include "ragflow.labels" . | nindent 8 }}
         app.kubernetes.io/component: ragflow
       annotations:
+        karpenter.sh/do-not-disrupt: "true"
         checksum/config-env: {{ include (print $.Template.BasePath "/env.yaml") . | sha256sum }}
         checksum/config-ragflow: {{ include (print $.Template.BasePath "/ragflow_config.yaml") . | sha256sum }}
     spec:
@@ -102,6 +103,14 @@ spec:
           value: /ssl-fix/openssl.cnf
         - name: OPENSSL_FORCE_FIPS_MODE
           value: "0"
+        - name: MAX_CONCURRENT_TASKS
+          value: "10"
+        - name: MAX_CONCURRENT_CHUNK_BUILDERS
+          value: "4"
+        - name: EMBEDDING_BATCH_SIZE
+          value: "32"
+        - name: DOC_BULK_SIZE
+          value: "8"
         {{- with .Values.ragflow.deployment.resources }}
         resources:
           {{- . | toYaml | nindent 10 }}

@@ -41,6 +41,7 @@ spec:
       {{- include "ragflow.labels" . | nindent 8 }}
         app.kubernetes.io/component: elasticsearch
       annotations:
+        karpenter.sh/do-not-disrupt: "true"
         checksum/config-es: {{ include (print $.Template.BasePath "/elasticsearch-config.yaml") . | sha256sum }}
         checksum/config-env: {{ include (print $.Template.BasePath "/env.yaml") . | sha256sum }}
     spec:
@@ -136,4 +137,18 @@ spec:
       port: 9200
       targetPort: http
   type: {{ .Values.elasticsearch.service.type }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "ragflow.fullname" . }}-es-pdb
+  labels:
+    {{- include "ragflow.labels" . | nindent 4 }}
+    app.kubernetes.io/component: elasticsearch
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "ragflow.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: elasticsearch
 {{- end -}}

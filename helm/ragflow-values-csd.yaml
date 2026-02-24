@@ -1,0 +1,89 @@
+# RAGFlow Helm values override for csd-electroc32 cluster
+# Deploy from: /home/raj/acquia/ragflow/helm/
+# helm upgrade ragflow ./helm -n kube-system -f helm/ragflow-values-csd.yaml
+
+global:
+  scheduling:
+    nodeSelector:
+      amem: "true"
+    tolerations:
+      - key: kaas.acquia.io/amem
+        value: "true"
+        effect: NoSchedule
+
+env:
+  DOC_ENGINE: elasticsearch
+  STACK_VERSION: "8.11.3"
+  ELASTIC_PASSWORD: infini_rag_flow
+  MYSQL_PASSWORD: infini_rag_flow
+  MYSQL_DBNAME: rag_flow
+  MINIO_ROOT_USER: rag_flow
+  MINIO_PASSWORD: infini_rag_flow0
+  REDIS_PASSWORD: infini_rag_flow
+  TZ: UTC
+  DOC_BULK_SIZE: 8
+  EMBEDDING_BATCH_SIZE: 32
+
+ragflow:
+  image:
+    repository: infiniflow/ragflow
+    tag: v0.24.0
+    pullPolicy: IfNotPresent
+  deployment:
+    resources:
+      requests:
+        cpu: "12"
+        memory: "25Gi"
+      limits:
+        cpu: "14"
+        memory: "28Gi"
+  service:
+    type: ClusterIP
+  api:
+    service:
+      enabled: true
+      type: ClusterIP
+
+elasticsearch:
+  enabled: true
+  storage:
+    className: gp3
+    capacity: 20Gi
+  deployment:
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "18Gi"
+
+minio:
+  enabled: true
+  storage:
+    className: gp3
+    capacity: 10Gi
+  deployment:
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "512Mi"
+
+mysql:
+  enabled: true
+  storage:
+    className: gp3
+    capacity: 10Gi
+  deployment:
+    resources:
+      requests:
+        cpu: "250m"
+        memory: "1Gi"
+
+redis:
+  enabled: true
+  deployment:
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+
+ingress:
+  enabled: false

@@ -39,6 +39,7 @@ spec:
         {{- include "ragflow.labels" . | nindent 8 }}
         app.kubernetes.io/component: redis
       annotations:
+        karpenter.sh/do-not-disrupt: "true"
         checksum/config-env: {{ include (print $.Template.BasePath "/env.yaml") . | sha256sum }}
     spec:
       {{- if or .Values.global.imagePullSecrets .Values.redis.image.pullSecrets }}

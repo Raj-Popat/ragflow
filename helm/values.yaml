@@ -9,6 +9,10 @@ global:
   repo: ""
   # Global image pull secrets for all pods
   imagePullSecrets: []
+  # Global scheduling constraints applied to all pods
+  scheduling:
+    nodeSelector: {}
+    tolerations: []
 
 env:
   # The type of doc engine to use.
